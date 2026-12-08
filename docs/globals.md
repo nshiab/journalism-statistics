@@ -1,8 +1,8 @@
-[**Journalism Statistics v1.5.12**](index.md)
+[**Journalism Statistics v1.5.13**](index.md)
 
 ***
 
-# Journalism Statistics v1.5.12
+# Journalism Statistics v1.5.13
 
 Statistical calculations for journalism projects.
 

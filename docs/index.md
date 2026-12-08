@@ -1,4 +1,4 @@
-**Journalism Statistics v1.5.12**
+**Journalism Statistics v1.5.13**
 
 ***
 
