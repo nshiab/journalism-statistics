@@ -129,9 +129,9 @@ export default function addClusters<T extends Record<string, unknown>>(
 
   // Add a point and its neighbours to the same cluster.
   function expandCluster(neighbours: T[], clusterLabel: string): void {
-    for (let i = 0; i < neighbours.length; i++) {
-      const neighbour = neighbours[i];
-
+    // Set iteration visits newly added points in insertion order.
+    const queue = new Set(neighbours);
+    for (const neighbour of queue) {
       if ((neighbour as ClusterPoint).clusterId === undefined) {
         // If the neighbour is not assigned to a cluster, we add it to the cluster.
         (neighbour as ClusterPoint).clusterId = clusterLabel;
@@ -141,7 +141,9 @@ export default function addClusters<T extends Record<string, unknown>>(
         // If the neighbour is a core point, we add its neighbours to the list of points to be checked.
         if (newNeighbours.length >= minNeighbours) {
           (neighbour as ClusterPoint).clusterType = "core";
-          neighbours.push(...newNeighbours.filter((n) => !neighbours.includes(n)));
+          for (const point of newNeighbours) {
+            queue.add(point);
+          }
         } else {
           // If not core, it's a border point
           (neighbour as ClusterPoint).clusterType = "border";

@@ -4539,3 +4539,24 @@ test("should add clusterId and clusterType to each point", () => {
     ],
   });
 });
+
+test("should expand through distinct points at equal coordinates and reset labels", () => {
+  const data = [0, 1, 2, 2, 3, 4, 8].map((x) => ({ x }));
+  const distance = (a: { x: number }, b: { x: number }) => Math.abs(a.x - b.x);
+
+  addClusters(data, 1, 3, distance);
+  expect(data).toStrictEqual([
+    { x: 0, clusterId: "cluster1", clusterType: "border" },
+    { x: 1, clusterId: "cluster1", clusterType: "core" },
+    { x: 2, clusterId: "cluster1", clusterType: "core" },
+    { x: 2, clusterId: "cluster1", clusterType: "core" },
+    { x: 3, clusterId: "cluster1", clusterType: "core" },
+    { x: 4, clusterId: "cluster1", clusterType: "border" },
+    { x: 8, clusterId: null, clusterType: "noise" },
+  ]);
+
+  addClusters(data, 8, 3, distance, { reset: true });
+  expect(
+    data.every((point) => point.clusterId === "cluster1" && point.clusterType === "core"),
+  ).toBe(true);
+});
