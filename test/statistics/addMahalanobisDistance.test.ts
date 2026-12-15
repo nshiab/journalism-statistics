@@ -506,3 +506,38 @@ test("should add the Mahalanobis distance with four variables", () => {
     },
   ]);
 });
+
+test("should compute similarity in place for 200,000 points with a supplied matrix", () => {
+  const data = Array.from({ length: 200_000 }, (_, x) => ({ x }));
+  const first = data[0];
+  const result = addMahalanobisDistance({ x: 0 }, data, { matrix: [[1]], similarity: true });
+
+  expect(result).toBe(data);
+  expect(result[0]).toBe(first);
+  expect(result[0]).toStrictEqual({ x: 0, mahaDist: 0, similarity: 1 });
+  expect(result.at(-1)).toStrictEqual({ x: 199_999, mahaDist: 199_999, similarity: 0 });
+});
+
+test("should use the farthest point even when it appears before the last row", () => {
+  const data = [{ x: 0 }, { x: 4 }, { x: 2 }];
+  const result = addMahalanobisDistance({ x: 0 }, data, { similarity: true });
+
+  expect(result).toBe(data);
+  expect(result.map((row) => row.similarity)).toStrictEqual([1, 0, 0.5]);
+});
+
+test("should give every point at the origin a similarity of one", () => {
+  const data = [{ x: 3 }, { x: 3 }];
+  const result = addMahalanobisDistance({ x: 3 }, data, { matrix: [[1]], similarity: true });
+
+  expect(result.map((row) => row.similarity)).toStrictEqual([1, 1]);
+});
+
+test("should reject non-numeric coordinates with or without a supplied matrix", () => {
+  const origin = { x: 0 };
+  const data = [{ x: "3" }];
+  expect(() => addMahalanobisDistance(origin, data)).toThrow("This is not a number: 3");
+  expect(() => addMahalanobisDistance(origin, data, { matrix: [[1]] })).toThrow(
+    "This is not a number: 3",
+  );
+});

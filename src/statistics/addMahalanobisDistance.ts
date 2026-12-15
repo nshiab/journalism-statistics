@@ -88,41 +88,49 @@ export default function addMahalanobisDistance<T extends Record<string, unknown>
 })[];
 
 // Implementation
-export default function addMahalanobisDistance<T extends Record<string, unknown>>(
+export default function addMahalanobisDistance(
   origin: Record<string, number>,
-  data: T[],
+  data: Record<string, unknown>[],
   options: { similarity?: boolean; matrix?: number[][] } = {},
-): (T & { mahaDist: number })[] | (T & { mahaDist: number; similarity: number })[] {
+): Record<string, unknown>[] {
   const variables = Object.keys(origin);
   const originArray = variables.map((v) => origin[v]);
-  const dataArray = data.map((d) => variables.map((v) => d[v]));
 
-  const invertedCovarianceMatrix = Array.isArray(options.matrix)
-    ? options.matrix
-    : getCovarianceMatrix(
-        dataArray as number[][], // getCovarianceMatrix will check the types
-        {
-          invert: true,
-        },
-      );
-
-  data.forEach(
-    (d) =>
-      ((d as T & { mahaDist: number }).mahaDist = getMahalanobisDistance(
-        originArray,
-        variables.map((v) => d[v] as number), // types checked in getCovarianceMatrix
-        invertedCovarianceMatrix,
-      )),
-  );
-
-  if (options.similarity) {
-    const maxDist = Math.max(...data.map((d) => (d as T & { mahaDist: number }).mahaDist));
-    data.forEach(
-      (d) =>
-        ((d as T & { mahaDist: number; similarity: number }).similarity =
-          1 - (d as T & { mahaDist: number }).mahaDist / maxDist),
-    );
+  function coordinates(row: Record<string, unknown>): number[] {
+    return variables.map((key) => {
+      const value = row[key];
+      if (typeof value !== "number") {
+        throw new Error(`This is not a number: ${String(value)}`);
+      }
+      return value;
+    });
   }
 
-  return data as (T & { mahaDist: number })[] | (T & { mahaDist: number; similarity: number })[];
+  let matrix = options.matrix;
+  let points: number[][] | undefined;
+  if (!Array.isArray(matrix)) {
+    points = data.map(coordinates);
+    matrix = getCovarianceMatrix(points, { invert: true });
+  }
+
+  let maxDist = 0;
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
+    const point = points?.[i] ?? coordinates(row);
+    const distance = getMahalanobisDistance(originArray, point, matrix);
+    row.mahaDist = distance;
+    if (options.similarity) {
+      maxDist = Math.max(maxDist, distance);
+    }
+  }
+
+  if (options.similarity) {
+    for (const row of data) {
+      if (typeof row.mahaDist === "number") {
+        row.similarity = maxDist === 0 ? 1 : 1 - row.mahaDist / maxDist;
+      }
+    }
+  }
+
+  return data;
 }
