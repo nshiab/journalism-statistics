@@ -107,21 +107,21 @@ export default function getCovarianceMatrix(
   const n = data.length;
   const m = data[0].length;
 
-  // Initialize sums
   const sums: number[] = new Array<number>(m).fill(0);
-  const squaredSums: number[] = new Array<number>(m).fill(0);
-  const productSums: number[][] = Array.from({ length: m }, () => new Array<number>(m).fill(0));
+  const matrix: number[][] = Array.from({ length: m }, () => new Array<number>(m).fill(0));
 
-  // Calculate sums
+  // Accumulate products only in the upper triangle, including the diagonal.
   for (let i = 0; i < n; i++) {
+    const row = data[i];
     for (let v = 0; v < m; v++) {
-      if (typeof data[i][v] !== "number") {
-        throw new Error(`This is not a number: ${data[i][v]}`);
+      const value: unknown = row[v];
+      if (typeof value !== "number") {
+        throw new Error(`This is not a number: ${String(value)}`);
       }
-      sums[v] += data[i][v];
-      squaredSums[v] += data[i][v] * data[i][v];
-      for (let w = 0; w < m; w++) {
-        productSums[v][w] += data[i][v] * data[i][w];
+      sums[v] += value;
+      const products = matrix[v];
+      for (let w = v; w < m; w++) {
+        products[w] += value * row[w];
       }
     }
   }
@@ -129,21 +129,14 @@ export default function getCovarianceMatrix(
   // Calculate means
   const means: number[] = sums.map((sum) => sum / n);
 
-  // Initialize covariance matrix
-  const covMatrix: number[][] = Array.from({ length: m }, () => new Array<number>(m).fill(0));
-
-  // Calculate covariances
+  // Replace the sums with covariances and mirror them into the lower triangle.
   for (let v = 0; v < m; v++) {
-    for (let w = 0; w < m; w++) {
-      if (v <= w) {
-        const cov = productSums[v][w] / n - means[v] * means[w];
-        covMatrix[v][w] = cov;
-        if (v !== w) {
-          covMatrix[w][v] = cov; // Matrix is symmetric
-        }
-      }
+    for (let w = v; w < m; w++) {
+      const cov = matrix[v][w] / n - means[v] * means[w];
+      matrix[v][w] = cov;
+      matrix[w][v] = cov;
     }
   }
 
-  return options.invert ? invertMatrix(covMatrix) : covMatrix;
+  return options.invert ? invertMatrix(matrix) : matrix;
 }

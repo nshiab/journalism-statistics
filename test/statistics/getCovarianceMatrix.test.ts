@@ -69,3 +69,25 @@ test("should return a 4x4 inverted covariance matrix", () => {
     [-0.9196015969508056, -0.583230998661561, 1886.7655549874191, 3.078393760864504],
   ]);
 });
+
+test("should use the population variance for a single column", () => {
+  const rows = [[1], [5]];
+  expect(getCovarianceMatrix(rows)).toStrictEqual([[4]]);
+  expect(getCovarianceMatrix(rows, { invert: true })).toStrictEqual([[0.25]]);
+});
+
+test("should reject inversion of a singular covariance matrix", () => {
+  const rows = [
+    [1, 2],
+    [3, 6],
+  ];
+  expect(getCovarianceMatrix(rows)).toStrictEqual([
+    [1, 2],
+    [2, 4],
+  ]);
+  expect(() => getCovarianceMatrix(rows, { invert: true })).toThrow("Matrix is singular");
+});
+
+test("should reject a missing value in the last column", () => {
+  expect(() => getCovarianceMatrix([[1, 2], [3]])).toThrow("This is not a number: undefined");
+});
